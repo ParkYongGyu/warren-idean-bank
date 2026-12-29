@@ -1,1 +1,44 @@
 .DS_Store
+.harness/
+run_phases.py
+run_phases.js
+.env
+.env.*
+!.env.example
+.neon
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build outputs / caches
+.next/
+out/
+dist/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# expo
+.expo/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+/apps/mobile/ios
+/apps/mobile/android
+
+# keys / certificates
+*.pem
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# logs
+npm-debug.log*
+.pnpm-debug.log*
+
+# Playwright
+test-results/
+playwright-report/
