@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "아이디어뱅크",
+    "slug": "idea-bank",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light"
+  }
+}

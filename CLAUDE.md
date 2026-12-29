@@ -4,11 +4,40 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 현재 상태
 
-이 저장소에는 아직 코드가 없다. `아이디어뱅크_바이브코딩_문서세트_v1.0/` 안의 설계 문서 12개(README + 00~10)가 전부이며, git 저장소도 초기화되지 않았다.
+로드맵 1단계(모노레포 기반 구성)까지 진행됐다. 기능 코드, DB schema, 인증은 아직 없다. 설계 문서는 `아이디어뱅크_바이브코딩_문서세트_v1.0/`(README + 00~10)에 있다.
 
 - 문서 세트는 "개발 착수 준비 / 최종 설계 승인 전" 상태다. **문서의 존재가 코드 구현 승인을 뜻하지 않는다.**
 - 구현은 `10_IMPLEMENTATION_ROADMAP_PROMPTS.md`의 0~10단계를 한 단계씩 진행한다. 0단계는 문서 분석만 하고 파일을 만들지 않는다. 각 단계는 사용자 승인과 테스트를 거친 뒤에만 다음 단계로 넘어간다.
-- 빌드·린트·테스트 명령은 아직 없다. 1단계(모노레포 기반 구성)에서 정해지면 이 파일에 추가한다. 예정 도구는 pnpm workspace + Turborepo, Vitest(단위·통합), Playwright(E2E)다.
+- 진행 중·완료된 실행 계획은 `docs/exec-plans/`에 있다.
+
+## 명령
+
+pnpm 12(`packageManager` 필드로 고정)와 Node 22.13 이상이 필요하다. 모두 저장소 루트에서 실행한다.
+
+```bash
+pnpm install          # 의존성 설치
+pnpm dev:web          # Next.js 개발 서버
+pnpm dev:mobile       # Expo 개발 서버
+pnpm lint             # ESLint (루트 flat config 하나, turbo를 거치지 않음)
+pnpm typecheck        # 워크스페이스별 tsc --noEmit
+pnpm test             # Vitest 단위 테스트
+pnpm test:e2e         # Playwright (apps/web/e2e, 3100 포트에 dev 서버를 띄움)
+pnpm build            # next build
+pnpm format           # Prettier
+
+pnpm --filter @idea-bank/core exec vitest run src/index.test.ts          # 단위 테스트 파일 하나
+pnpm --filter @idea-bank/web exec playwright test e2e/home.spec.ts       # E2E 파일 하나
+```
+
+Playwright를 처음 쓰는 기기에서는 `pnpm --filter @idea-bank/web exec playwright install chromium`이 먼저 필요하다. CI(`.github/workflows/ci.yml`)는 lint, typecheck, test만 돌리고 E2E는 돌리지 않는다.
+
+## 툴체인에서 알아 둘 점
+
+- **TypeScript가 두 버전이다.** 워크스페이스의 `tsc`는 7.x다. 루트의 `typescript`는 6.0.x이고 ESLint 파서 전용이다. typescript-eslint가 7을 지원하지 않고 TS 7 패키지에는 기존 컴파일러 JS API가 없기 때문이다. typescript-eslint가 7을 지원하면 루트를 7로 올려 하나로 합친다.
+- **React 버전은 Expo SDK를 따른다.** 웹과 앱이 같은 React를 정확히 고정한다. Next.js 쪽에서 React만 따로 올리지 않는다.
+- **공통 패키지는 빌드 단계가 없다.** `exports`가 `src/index.ts`를 직접 가리키고 Next.js와 Metro가 소스를 변환한다.
+- **ESLint는 기본 규칙과 typescript-eslint 권장 규칙만 쓴다.** eslint-config-next, eslint-config-expo는 ESLint 10을 공식 지원하지 않아 넣지 않았다.
+- **Neon 연결**: `.neon`과 `.env.local`은 git에 올리지 않는다. 현재 `.env.local`의 `DATABASE_URL`은 Neon `production` 브랜치를 가리키므로, DB 작업 전에 개발용 브랜치로 전환할지 사용자에게 확인한다. 함께 내려온 Neon Auth·Functions·Object Storage·Realtime 변수는 설계 문서 범위 밖이라 쓰지 않는다.
 
 ## 문서 사용법
 
@@ -49,7 +78,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 우선순위는 소재의 양과 품질, 빠른 랜덤 추출, 다국어, 반응형 웹, 자료실·즐겨찾기 순이고 AI 소재 발전은 보조 기능이다. AI 소설 자동 집필, 원고 편집기, 커뮤니티, 결제, 공유 링크, 개인화 추천은 범위 밖이다.
 
-## 계획된 아키텍처
+## 아키텍처
 
 모듈형 모놀리스 모노레포다. 웹(Next.js)과 앱(Expo)은 같은 `/api/v1` API와 데이터 규칙을 쓰고 UI만 따로 만든다.
 
@@ -107,6 +136,7 @@ DB는 Neon PostgreSQL + Prisma, 파일은 Vercel Blob(`FileStorage` 인터페이
 
 - 랜덤 추출 요청 예시에 locale과 market을 전달하는 방법이 없다. catalog API도 "선택 언어"를 어떻게 받는지 정해져 있지 않다.
 - `ideas` 테이블에 제목·설명 필드가 없다. 원본 텍스트가 `source_locale`의 `idea_translations` 행에 저장되는 것인지 명시되어 있지 않다.
+- `packages/server`를 클라이언트·모바일에서 import하지 못하게 막는 lint 규칙이 아직 없다. 2단계에서 추가를 검토한다.
 - `04_DATABASE.md`는 개념 모델이다. 필드 타입, 인덱스, 삭제 정책, enum 이름, PK 정책(UUID 여부)은 확정되지 않았다.
 - 모바일 웹 하단 메뉴에 "AI 생성"이 있지만 AI 기능은 후속 단계다. 초기 버전에서 이 탭을 어떻게 처리할지 정해져 있지 않다.
 - 관리자 CRUD의 실제 경로와 PATCH/PUT 구분은 구현 시 확정하기로 되어 있다.
