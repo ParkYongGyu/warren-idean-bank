@@ -2,11 +2,11 @@
 title: "1단계: 모노레포 기반 구성"
 slug: 20261229-monorepo-foundation
 size: M
-status: active          # active | blocked | completed | cancelled
+status: completed       # active | blocked | completed | cancelled
 created: 2026-12-29
 updated: 2026-12-29
 branch: harness/20261229-monorepo-foundation
-pr: ""
+pr: "https://github.com/ParkYongGyu/warren-idean-bank/pull/1"
 ---
 
 ## 목표 (Goal)
@@ -42,7 +42,7 @@ pr: ""
 - [x] Phase 3 Plan — run_phases 스크립트 생성 (Python 우선, Node.js 폴백), 사용자 승인
 - [x] Phase 4 Generate — 코드 생성 완료
 - [x] Phase 5 Evaluate — 검증 통과
-- [ ] Phase 6 PR — PR 생성 및 링크 기록
+- [x] Phase 6 PR — PR 생성 및 링크 기록
 
 ## 설계 결정 로그 (Decision Log)
 | 날짜 | 결정 | 이유 | 대안 |
@@ -73,6 +73,8 @@ pr: ""
 - 화면 문자열 APP_NAME이 i18n 리소스가 아니라 core 상수 (TD-004)
 
 ## 완료 노트 (Completion Notes)
-- 실제 소요 시간:
-- 예상과 달랐던 점:
-- 다음 작업에 반영할 교훈:
+- 완료일: 2026-12-29
+- PR: https://github.com/ParkYongGyu/warren-idean-bank/pull/1 (CI 통과)
+- 예상과 달랐던 점: pnpm 12의 빌드 스크립트 차단에 걸리지 않고 설치됐다. TypeScript 7에서도 next build가 통과했다. typescript-eslint만 7을 지원하지 않아 루트에 6.0.3을 따로 뒀다.
+- 다음 작업에 반영할 교훈: 버전은 레지스트리에서 확인한 뒤 고정한다. next dev가 apps/web/AGENTS.md를 자동 생성하므로 커밋해 둔다.
+- 미확인: 실제 기기나 에뮬레이터에서 Expo 앱 실행.
