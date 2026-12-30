@@ -9,9 +9,22 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "generate": "prisma generate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:status": "prisma migrate status",
+    "db:migrate:deploy": "prisma migrate deploy"
   },
   "devDependencies": {
-    "typescript": "7.1.2"
+    "@types/node": "26.6.12",
+    "prisma": "7.10.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@idea-bank/core": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1"
   }
 }

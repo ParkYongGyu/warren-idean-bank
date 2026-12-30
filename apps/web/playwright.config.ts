@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3100;
+// Next.js는 같은 폴더에서 개발 서버를 하나만 허용한다.
+// 그래서 기본 포트를 쓰고, 이미 떠 있는 개발 서버가 있으면 그것을 재사용한다.
+const PORT = 3000;
 
 export default defineConfig({
   testDir: "./e2e",
