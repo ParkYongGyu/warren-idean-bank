@@ -3,3 +3,5 @@ pnpm-lock.yaml
 docs/
 아이디어뱅크_바이브코딩_문서세트_v1.0/
 .harness/
+packages/server/src/generated/
+packages/server/prisma/migrations/

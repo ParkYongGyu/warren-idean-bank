@@ -1,0 +1,131 @@
+// 아이디어뱅크 DB schema. 2단계 범위: 분류 카탈로그 (그룹 > 시트 > 세부 분류)와 번역.
+// 기준 문서: 아이디어뱅크_바이브코딩_문서세트_v1.0/04_DATABASE.md
+//
+// 정책
+// - PK는 DB가 생성하는 UUID.
+// - 테이블과 컬럼 이름은 snake_case (@@map, @map).
+// - 시간은 timestamptz. UTC로 저장한다.
+// - 분류는 삭제하지 않고 status로 비활성화한다. 하위 데이터가 있는 상위 행은 삭제할 수 없다 (Restrict).
+//   번역 행은 부모가 삭제될 때 함께 삭제된다 (Cascade).
+// - 시트당 기본 분류는 정확히 하나다. "최대 하나"는 migration의 부분 UNIQUE 인덱스로,
+//   "최소 하나"는 시트 생성 트랜잭션과 서비스 규칙(기본 분류 삭제·해제 거부)으로 보장한다.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// 그룹·시트·세부 분류의 공개 상태.
+enum ContentStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("content_status")
+}
+
+/// 번역 검수 상태. APPROVED만 공개 대상이다.
+enum TranslationStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+  NEEDS_UPDATE
+
+  @@map("translation_status")
+}
+
+model Group {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String        @unique @db.VarChar(64)
+  status    ContentStatus @default(ACTIVE)
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  translations GroupTranslation[]
+  sheets       Sheet[]
+
+  @@index([status, sortOrder])
+  @@map("groups")
+}
+
+model GroupTranslation {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId           String            @map("group_id") @db.Uuid
+  locale            String            @db.VarChar(10)
+  name              String            @db.VarChar(200)
+  description       String?
+  translationStatus TranslationStatus @default(DRAFT) @map("translation_status")
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, locale])
+  @@map("group_translations")
+}
+
+model Sheet {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId   String        @map("group_id") @db.Uuid
+  code      String        @db.VarChar(64)
+  status    ContentStatus @default(ACTIVE)
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  group         Group              @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  translations  SheetTranslation[]
+  subcategories Subcategory[]
+
+  @@unique([groupId, code])
+  @@index([groupId, status, sortOrder])
+  @@map("sheets")
+}
+
+model SheetTranslation {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sheetId           String            @map("sheet_id") @db.Uuid
+  locale            String            @db.VarChar(10)
+  name              String            @db.VarChar(200)
+  description       String?
+  translationStatus TranslationStatus @default(DRAFT) @map("translation_status")
+
+  sheet Sheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+
+  @@unique([sheetId, locale])
+  @@map("sheet_translations")
+}
+
+model Subcategory {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sheetId   String        @map("sheet_id") @db.Uuid
+  code      String        @db.VarChar(64)
+  isDefault Boolean       @default(false) @map("is_default")
+  status    ContentStatus @default(ACTIVE)
+  sortOrder Int           @default(0) @map("sort_order")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sheet        Sheet                    @relation(fields: [sheetId], references: [id], onDelete: Restrict)
+  translations SubcategoryTranslation[]
+
+  @@unique([sheetId, code])
+  @@index([sheetId, status, sortOrder])
+  @@map("subcategories")
+}
+
+model SubcategoryTranslation {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subcategoryId     String            @map("subcategory_id") @db.Uuid
+  locale            String            @db.VarChar(10)
+  name              String            @db.VarChar(200)
+  description       String?
+  translationStatus TranslationStatus @default(DRAFT) @map("translation_status")
+
+  subcategory Subcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+
+  @@unique([subcategoryId, locale])
+  @@map("subcategory_translations")
+}

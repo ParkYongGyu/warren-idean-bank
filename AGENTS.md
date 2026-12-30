@@ -3,11 +3,11 @@
 > Entry point for all coding agents. Keep it under 100 lines. Details live in the linked docs.
 
 ## Status
-- 로드맵 1단계(모노레포 기반 구성)까지 진행됐다. 기능 코드, DB, 인증은 아직 없다.
+- 로드맵 2단계(DB와 분류 카탈로그)까지 진행됐다. 아이디어 데이터, API, 화면, 인증은 아직 없다.
 - 구현은 `아이디어뱅크_바이브코딩_문서세트_v1.0/10_IMPLEMENTATION_ROADMAP_PROMPTS.md`의 단계를 하나씩, 사용자 승인 후 진행한다.
 
 ## Quick Start
-- Tech stack: pnpm workspace + Turborepo, Next.js + TypeScript (web), React Native + Expo (mobile), Vitest, Playwright. Neon PostgreSQL + Prisma는 2단계에서 추가한다.
+- Tech stack: pnpm workspace + Turborepo, Next.js + TypeScript (web), React Native + Expo (mobile), Neon PostgreSQL + Prisma 7, Vitest, Playwright.
 - Install: `pnpm install`
 - Lint: `pnpm lint`
 - Type check: `pnpm typecheck`
@@ -15,6 +15,7 @@
 - E2E: `pnpm test:e2e`
 - Build: `pnpm build`
 - Dev: `pnpm dev:web`, `pnpm dev:mobile`
+- DB: `pnpm --filter @idea-bank/server db:status`, `db:migrate:deploy` (규칙은 `CLAUDE.md`의 "DB 작업 규칙")
 - 단일 테스트 실행과 툴체인 주의점은 `CLAUDE.md`의 "명령", "툴체인에서 알아 둘 점" 참고
 
 ## Key Docs
@@ -39,7 +40,8 @@ packages/server      서버 전용 모듈 (DB 접근은 여기서만)
 
 ## Architecture Invariants
 - 비즈니스 규칙은 `packages/core`에만 둔다. UI 컴포넌트에 중복 구현하지 않는다.
-- DB 접근은 `packages/server`에서만 한다. 클라이언트와 모바일 번들에 서버 전용 코드가 들어가면 안 된다.
+- DB 접근은 `packages/server`에서만 한다. 클라이언트와 모바일 번들에 서버 전용 코드가 들어가면 안 된다. (ESLint `no-restricted-imports`로 강제)
+- 시트는 `createSheetWithDefaultSubcategory`로만 만든다. 시트당 기본 분류는 정확히 하나다.
 - API 입력은 `packages/validation` 스키마로 검증한다.
 - TypeScript strict. 정당한 이유 없는 `any` 금지.
 - UI 문자열은 i18n 리소스로 관리한다.
